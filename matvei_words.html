@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hanzi Flashcards</title>
+<style>
+    :root {
+        --bg-color: #f3f4f6;
+        --card-bg: #ffffff;
+        --text-main: #1f2937;
+        --text-muted: #6b7280;
+        --blue-primary: #2563eb;
+        --red-danger: #ef4444;
+        --shadow-sm: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+        --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+        --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+        --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        padding: 2rem 1rem;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+        color: var(--text-muted);
+        font-size: 1rem;
+    }
+
+    /* Add Card Form */
+    .controls-panel {
+        background: var(--card-bg);
+        padding: 1.5rem;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 2rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        justify-content: center;
+    }
+
+    input, select {
+        padding: 0.75rem 1rem;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 1rem;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+        border-color: var(--blue-primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    button.btn-add {
+        background-color: var(--text-main);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s, transform 0.1s;
+    }
+
+    button.btn-add:hover { background-color: #374151; }
+    button.btn-add:active { transform: scale(0.98); }
+
+    /* Grid layout */
+    .grid-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 1.5rem;
+    }
+
+    /* Card styling */
+    .card {
+        background-color: transparent;
+        width: 100%;
+        height: 180px;
+        perspective: 1000px;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .card-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        text-align: center;
+        transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        transform-style: preserve-3d;
+        box-shadow: var(--shadow-md);
+        border-radius: var(--radius);
+    }
+
+    .card:hover .card-inner { box-shadow: var(--shadow-lg); }
+    .card.flipped .card-inner { transform: rotateY(180deg); }
+
+    .card-front, .card-back {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        border-radius: var(--radius);
+        padding: 1.5rem;
+        background-color: var(--card-bg);
+    }
+
+    .card-back {
+        transform: rotateY(180deg);
+    }
+
+    /* Delete button */
+    .btn-delete {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: transparent;
+        border: none;
+        color: #9ca3af;
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+        z-index: 10;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+
+    .btn-delete:hover {
+        background-color: #fee2e2;
+        color: var(--red-danger);
+    }
+
+    /* Themes */
+    /* Theme: Default */
+    .theme-default .card-front {
+        color: var(--text-main);
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+    .theme-default .card-back {
+        background-color: var(--text-main);
+        color: white;
+    }
+
+    /* Theme: Blue */
+    .theme-blue .card-front {
+        color: var(--blue-primary);
+        font-size: 2.5rem;
+        font-weight: 700;
+        border: 2px solid rgba(37, 99, 235, 0.1);
+    }
+    .theme-blue .card-back {
+        background-color: var(--blue-primary);
+        color: white;
+    }
+
+    .pinyin {
+        font-size: 1.2rem;
+        margin-bottom: 0.5rem;
+        opacity: 0.9;
+    }
+
+    .translation {
+        font-size: 1rem;
+        line-height: 1.4;
+        font-weight: 500;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Flashcards</h1>
+        <div class="subtitle">Click a card to flip it.</div>
+    </header>
+
+    <div class="controls-panel">
+        <input type="text" id="input-cn" placeholder="Hanzi (e.g., 你好)" required>
+        <input type="text" id="input-py" placeholder="Pinyin (e.g., nǐ hǎo)" required>
+        <input type="text" id="input-ru" placeholder="Translation" required>
+        <select id="input-theme">
+            <option value="default">Standard</option>
+            <option value="blue">Blue (Special)</option>
+        </select>
+        <button class="btn-add" onclick="addNewCard()">Add Card</button>
+    </div>
+
+    <div class="grid-container" id="card-grid">
+        </div>
+</div>
+
+<script>
+    // Initial Data
+    let flashcards = [
+        // BLUE THEME (Cultural, Characters, Verbs, Emotions)
+        { id: 1, cn: "除夕", py: "chúxī", ru: "канун китайского Нового года", theme: "blue" },
+        { id: 2, cn: "农历", py: "nónglì", ru: "лунный календарь", theme: "blue" },
+        { id: 3, cn: "年夜饭", py: "niányèfàn", ru: "праздничный семейный ужин в канун Нового года", theme: "blue" },
+        { id: 4, cn: "守岁", py: "shǒusuì", ru: "не спать в новогоднюю ночь", theme: "blue" },
+        { id: 5, cn: "大年三十", py: "dànián sānshí", ru: "30-й день 12-го месяца по лунному календарю (канун Нового года)", theme: "blue" },
+        { id: 6, cn: "风俗", py: "fēngsú", ru: "обычай, традиция", theme: "blue" },
+        { id: 7, cn: "鞭炮", py: "biānpào", ru: "петарды, хлопушки", theme: "blue" },
+        { id: 8, cn: "传说", py: "chuánshuō", ru: "легенда, предание", theme: "blue" },
+        { id: 9, cn: "怪物", py: "guàiwù", ru: "чудовище, монстр", theme: "blue" },
+        { id: 10, cn: "百姓", py: "bǎixìng", ru: "простой народ, жители", theme: "blue" },
+        { id: 11, cn: "英雄", py: "yīngxióng", ru: "герой", theme: "blue" },
+        { id: 12, cn: "英俊", py: "yīngjùn", ru: "красивый, статный (о мужчине)", theme: "blue" },
+        { id: 13, cn: "高大", py: "gāodà", ru: "высокий и крупный", theme: "blue" },
+        { id: 14, cn: "勇敢", py: "yǒnggǎn", ru: "смелый, храбрый", theme: "blue" },
+        { id: 15, cn: "力大无比", py: "lìdà wúbǐ", ru: "невероятно сильный, обладающий огромной силой", theme: "blue" },
+        { id: 16, cn: "天真", py: "tiānzhēn", ru: "наивный, невинный", theme: "blue" },
+        { id: 17, cn: "可爱", py: "kě’ài", ru: "милый, очаровательный", theme: "blue" },
+        { id: 18, cn: "伤害", py: "shānghài", ru: "причинять вред, ранить", theme: "blue" },
+        { id: 19, cn: "无可奈何", py: "wúkě nàihé", ru: "ничего нельзя поделать, нет выхода", theme: "blue" },
+        { id: 20, cn: "下定决心", py: "xiàdìng juéxīn", ru: "решиться, принять твёрдое решение", theme: "blue" },
+        { id: 21, cn: "除掉", py: "chúdiào", ru: "устранить, избавиться от", theme: "blue" },
+        { id: 22, cn: "制造", py: "zhìzào", ru: "создавать, производить", theme: "blue" },
+        { id: 23, cn: "打听", py: "dǎting", ru: "разузнавать, расспрашивать", theme: "blue" },
+        { id: 24, cn: "逃", py: "táo", ru: "убегать, спасаться бегством", theme: "blue" },
+        { id: 25, cn: "咬住", py: "yǎozhù", ru: "вцепиться зубами, укусить и держать", theme: "blue" },
+        { id: 26, cn: "松口", py: "sōngkǒu", ru: "разжать зубы, отпустить", theme: "blue" },
+        { id: 27, cn: "射死", py: "shèsǐ", ru: "застрелить из лука, убить стрелой", theme: "blue" },
+        { id: 28, cn: "敲打", py: "qiāodǎ", ru: "бить, стучать, колотить", theme: "blue" },
+        { id: 29, cn: "熬夜", py: "áoyè", ru: "не спать ночью, бодрствовать до поздней ночи", theme: "blue" },
+        { id: 30, cn: "恨之入骨", py: "hèn zhī rù gǔ", ru: "ненавидеть до глубины души, до костей", theme: "blue" },
+        { id: 31, cn: "灾害", py: "zāihài", ru: "бедствие, катастрофа", theme: "blue" },
+        { id: 32, cn: "热闹", py: "rènao", ru: "оживлённый, шумный, весёлый", theme: "blue" },
+        { id: 33, cn: "消息", py: "xiāoxi", ru: "новость, известие", theme: "blue" },
+        { id: 34, cn: "情况", py: "qíngkuàng", ru: "ситуация, обстоятельства", theme: "blue" },
+        { id: 35, cn: "太阳落山", py: "tàiyáng luòshān", ru: "солнце садится, закат", theme: "blue" },
+        { id: 36, cn: "天亮", py: "tiānliàng", ru: "рассвет, начинает светать", theme: "blue" },
+        { id: 37, cn: "声响", py: "shēngxiǎng", ru: "звук, шум", theme: "blue" },
+        { id: 38, cn: "影子", py: "yǐngzi", ru: "тень", theme: "blue" },
+        { id: 39, cn: "谢意", py: "xièyì", ru: "благодарность, признательность", theme: "blue" },
+        { id: 40, cn: "有意义", py: "yǒu yìyì", ru: "значимый, имеющий смысл", theme: "blue" },
+
+        // STANDARD THEME (General Vocabulary)
+        { id: 101, cn: "细节", py: "xìjié", ru: "деталь", theme: "default" },
+        { id: 102, cn: "电台", py: "diàntái", ru: "радиостанция", theme: "default" },
+        { id: 103, cn: "恩爱", py: "ēn’ài", ru: "любящий (о супругах)", theme: "default" },
+        { id: 104, cn: "对比", py: "duìbǐ", ru: "сравнивать, сопоставлять", theme: "default" },
+        { id: 105, cn: "入围", py: "rùwéi", ru: "пройти отбор, попасть в список", theme: "default" },
+        { id: 106, cn: "评委", py: "píngwěi", ru: "судья, член жюри", theme: "default" },
+        { id: 107, cn: "如何", py: "rúhé", ru: "как", theme: "default" },
+        { id: 108, cn: "瘫痪", py: "tānhuàn", ru: "быть парализованным", theme: "default" },
+        { id: 109, cn: "离婚", py: "líhūn", ru: "разводиться", theme: "default" },
+        { id: 110, cn: "自杀", py: "zìshā", ru: "совершить самоубийство", theme: "default" },
+        { id: 111, cn: "抱怨", py: "bàoyuàn", ru: "жаловаться", theme: "default" },
+        { id: 112, cn: "爱护", py: "àihù", ru: "заботиться, беречь", theme: "default" },
+        { id: 113, cn: "婚姻", py: "hūnyīn", ru: "брак", theme: "default" },
+        { id: 114, cn: "吵架", py: "chǎojià", ru: "ссориться, ругаться", theme: "default" },
+        { id: 115, cn: "相敬如宾", py: "xiāngjìng rúbīn", ru: "уважать друг друга как гости", theme: "default" },
+        { id: 116, cn: "串", py: "chuàn", ru: "связка, гроздь", theme: "default" },
+        { id: 117, cn: "一辈子", py: "yíbèizi", ru: "вся жизнь", theme: "default" },
+        { id: 118, cn: "农村", py: "nóngcūn", ru: "деревня, сельская местность", theme: "default" },
+        { id: 119, cn: "装修", py: "zhuāngxiū", ru: "ремонтировать, отделывать", theme: "default" },
+        { id: 120, cn: "流泪", py: "liú lèi", ru: "проливать слёзы, плакать", theme: "default" },
+        { id: 121, cn: "人生", py: "rénshēng", ru: "жизнь (человеческая)", theme: "default" },
+        { id: 122, cn: "积蓄", py: "jīxù", ru: "сбережения; накапливать", theme: "default" },
+        { id: 123, cn: "海鲜", py: "hǎixiān", ru: "морепродукты", theme: "default" },
+        { id: 124, cn: "干活儿", py: "gàn huór", ru: "работать, трудиться", theme: "default" },
+        { id: 125, cn: "随时", py: "suíshí", ru: "в любое время", theme: "default" },
+        { id: 126, cn: "闪电", py: "shǎndiàn", ru: "молния", theme: "default" },
+        { id: 127, cn: "流传", py: "liúchuán", ru: "распространяться, передаваться", theme: "default" },
+        { id: 128, cn: "孝敬", py: "xiàojìng", ru: "чтить, уважать (старших)", theme: "default" },
+        { id: 129, cn: "战争", py: "zhànzhēng", ru: "война", theme: "default" },
+        { id: 130, cn: "满足", py: "mǎnzú", ru: "быть удовлетворенным", theme: "default" },
+        { id: 131, cn: "惭愧", py: "cánkuì", ru: "пристыженный", theme: "default" },
+        { id: 132, cn: "决心", py: "juéxīn", ru: "решимость", theme: "default" },
+        { id: 133, cn: "委屈", py: "wěiqu", ru: "обидеть, обиженный", theme: "default" },
+        { id: 134, cn: "勤奋", py: "qínfèn", ru: "усердный, прилежный", theme: "default" },
+        { id: 135, cn: "老实", py: "lǎoshi", ru: "честный, искренний", theme: "default" },
+        { id: 136, cn: "团圆", py: "tuányuán", ru: "воссоединяться", theme: "default" },
+        { id: 137, cn: "去世", py: "qùshì", ru: "скончаться, умереть", theme: "default" },
+        { id: 138, cn: "成就", py: "chéngjiù", ru: "достижение, успех", theme: "default" },
+        { id: 139, cn: "悠久", py: "yōujiǔ", ru: "давний, долгий", theme: "default" },
+        { id: 140, cn: "产生", py: "chǎnshēng", ru: "возникать, появляться", theme: "default" }
+    ];
+
+    let currentId = 200; // Counter for new cards
+
+    const cardGrid = document.getElementById('card-grid');
+
+    function renderCards() {
+        cardGrid.innerHTML = '';
+        
+        // Render logic ensures Blue cards are at the top
+        const blueCards = flashcards.filter(c => c.theme === 'blue');
+        const standardCards = flashcards.filter(c => c.theme === 'default');
+        const sortedCards = [...blueCards, ...standardCards];
+
+        sortedCards.forEach(word => {
+            const cardHTML = `
+                <div class="card theme-${word.theme}" id="card-${word.id}" onclick="flipCard(this)">
+                    <button class="btn-delete" onclick="deleteCard(event, ${word.id})">×</button>
+                    <div class="card-inner">
+                        <div class="card-front">
+                            ${word.cn}
+                        </div>
+                        <div class="card-back">
+                            <div class="pinyin">${word.py}</div>
+                            <div class="translation">${word.ru}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            cardGrid.insertAdjacentHTML('beforeend', cardHTML);
+        });
+    }
+
+    function flipCard(element) {
+        element.classList.toggle('flipped');
+    }
+
+    function deleteCard(event, id) {
+        // Prevent click from flipping the card
+        event.stopPropagation();
+        flashcards = flashcards.filter(card => card.id !== id);
+        renderCards();
+    }
+
+    function addNewCard() {
+        const cnInput = document.getElementById('input-cn');
+        const pyInput = document.getElementById('input-py');
+        const ruInput = document.getElementById('input-ru');
+        const themeInput = document.getElementById('input-theme');
+
+        if (!cnInput.value || !pyInput.value || !ruInput.value) {
+            alert('Please fill out all fields.');
+            return;
+        }
+
+        const newCard = {
+            id: currentId++,
+            cn: cnInput.value,
+            py: pyInput.value,
+            ru: ruInput.value,
+            theme: themeInput.value
+        };
+
+        flashcards.push(newCard);
+        renderCards();
+
+        // Clear inputs after adding
+        cnInput.value = '';
+        pyInput.value = '';
+        ruInput.value = '';
+    }
+
+    // Initial render on load
+    renderCards();
+</script>
+
+</body>
+</html>
